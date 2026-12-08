@@ -34,6 +34,12 @@ export interface QualityCase {
   threshold?: number;
   maxTurns?: number;
   /**
+   * Vitest timeout for this case in ms (default: `testTimeout` in vitest.config.ts). For a case
+   * whose session can outlive it, e.g. when the model fans out to subagents — the judge only runs
+   * after the session, so a timeout throws away a run that may already have passed.
+   */
+  timeoutMs?: number;
+  /**
    * Tools the model may use in this case (default: none → content-only). Mutating tools (Bash,
    * Write, Edit, NotebookEdit) are always dropped: runs use bypassPermissions. For a skill this
    * also switches to production-style loading (see skillTask); for an agent it replaces the tools
@@ -121,7 +127,7 @@ function runQualityCases(artifact: string, cases: QualityCase[], task: Task): vo
       if (verdict) {
         expect(verdict.score, JSON.stringify(verdict.results)).toBeGreaterThanOrEqual(threshold);
       }
-    });
+    }, c.timeoutMs);
   }
 }
 

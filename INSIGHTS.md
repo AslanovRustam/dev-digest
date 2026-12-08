@@ -564,6 +564,13 @@ _None yet._
   **Fix:** when the reads are right and only the text is empty, raise that case's `maxTurns` (16 → 24 here) with a
   dated comment; do not edit `AGENTS.md`. Third hit after 12 → 16 on 2026-11-24 · ref:
   `evals/workflow/claude-md-routing.cases.ts:84`
+- **2026-12-08** · **Symptom:** `evals (skills)` failed with `Test timed out in 240000ms` although the log right above
+  shows the judge scoring that very case 8/8. **Cause:** a skill quality case with `tools: ["Read","Grep","Glob"]` can
+  still spawn subagents — `allowedTools` only auto-approves and `toolOptions()` removes only `MUTATING_TOOLS`, so
+  `Agent` stays usable; DeepSeek dispatched two (`general-purpose`, `claude`) and the session took 320 s, past the
+  global `testTimeout`. **Fix:** give the slow case `timeoutMs` (new `QualityCase` field, passed to vitest `test()`);
+  if subagents in skill cases are unwanted, add `Agent`/`Task` to `disallowedTools` for quality runs — not done yet ·
+  ref: `evals/src/dsl/case.ts`, `evals/src/runtime/run-claude.ts:55`, `evals/skills/dependency-checker/dependency-checker.cases.ts:85`
 
 ## Session Notes
 

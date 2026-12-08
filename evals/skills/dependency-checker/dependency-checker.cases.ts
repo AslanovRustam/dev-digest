@@ -82,6 +82,10 @@ export const cases: SkillCase[] = [
     ],
     threshold: 0.7,
     maxTurns: 24,
+    // 10 min, not the default 4: on deepseek-v4.1-flash the session took 320 s (CI run 2026-12-08,
+    // PR #17) because the model fanned out to two subagents; the judge then scored it 8/8, but
+    // vitest had already failed the test at 240 s.
+    timeoutMs: 600_000,
   },
   {
     name: "prioritizes a cleanup sprint: judgment over the raw candidate list",
