@@ -81,9 +81,10 @@ export const cases: WorkflowCase[] = [
       /mcp\/src\/contracts\.ts/,
       /(^|[\s`(])specs\//m, // root specs/, not <package>/specs/
     ],
-    // 16, not 12: deepseek-v4.1-flash explores wider than Sonnet and hit 12 before answering
-    // (CI run 2026-11-24); same budget as the client case.
-    maxTurns: 16,
+    // 24: deepseek-v4.1-flash explores wider than Sonnet. It hit 12 (CI run 2026-11-24) and then 16
+    // (CI run 2026-12-08, PR #17): 53 tool calls with every expected read done, including the new
+    // L06 contracts (`evals.ts`, `eval-ci.ts`), then out of turns before writing the answer.
+    maxTurns: 24,
   },
 
   // --- 4. root ops: Docs table → TESTING.md + the docker-volume gotcha --------------------------
