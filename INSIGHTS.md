@@ -556,6 +556,14 @@ _None yet._
   (no text AND `toolCallCount === 0`); a positive `activation` case now early-stops via `stopWhen` once
   `skillEngaged()` holds. Also: SDK `maxTurns` counts round trips, not assistant messages — DeepSeek's parallel tool
   calls log 29 "turns" inside `maxTurns: 12` · ref: `evals/src/runtime/run-claude.ts:160`, `evals/src/dsl/case.ts:148`
+- **2026-12-08** · **Symptom:** a feature PR that never touched `AGENTS.md` turned `evals (workflow)` red: the
+  cross-package `claude-md-routing` case failed every `expectText` regex with "session ended with an error (maxTurns
+  hit?)", while the trace showed every expected read (both `shared` copies, `mcp/AGENTS.md`, `mcp/src/contracts.ts`).
+  **Cause:** on `deepseek/deepseek-v4.1-flash` the turn budget scales with the repo surface — L06 added files under
+  `shared/contracts/`, the model walked them too (53 tool calls) and ran out before writing its answer.
+  **Fix:** when the reads are right and only the text is empty, raise that case's `maxTurns` (16 → 24 here) with a
+  dated comment; do not edit `AGENTS.md`. Third hit after 12 → 16 on 2026-11-24 · ref:
+  `evals/workflow/claude-md-routing.cases.ts:84`
 
 ## Session Notes
 
