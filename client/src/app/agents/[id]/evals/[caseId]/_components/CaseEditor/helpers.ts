@@ -1,12 +1,12 @@
 /* Pure helpers for the eval case editor: draft <-> API body, the expected-output
    JSON, the Files tab and the shape of the last-run panel. */
-import {
+import type {
   EvalExpectation,
-  type EvalCaseBody,
-  type EvalCaseLastResult,
-  type EvalCaseResultStatus,
-  type EvalCaseRunResult,
-  type EvalCaseView,
+  EvalCaseBody,
+  EvalCaseLastResult,
+  EvalCaseResultStatus,
+  EvalCaseRunResult,
+  EvalCaseView,
 } from "@devdigest/shared";
 import { ApiError } from "@/lib/api";
 
@@ -57,11 +57,48 @@ export function parseExpectations(text: string): EvalExpectation[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const out: EvalExpectation[] = [];
   for (const item of raw) {
-    const parsed = EvalExpectation.safeParse(item);
-    if (!parsed.success) return null;
-    out.push(parsed.data);
+    const parsed = toExpectation(item);
+    if (!parsed) return null;
+    out.push(parsed);
   }
   return out;
+}
+
+// The client imports `@devdigest/shared` type-only: a value import breaks `next build`
+// (client/INSIGHTS.md, 2026-09-30). These lists mirror the contract's enums; `satisfies`
+// fails the typecheck if the contract drops a value.
+const KINDS = ["must_find", "must_not_flag"] as const satisfies readonly EvalExpectation["kind"][];
+const SEVERITIES = ["CRITICAL", "WARNING", "SUGGESTION"] as const satisfies readonly NonNullable<
+  EvalExpectation["severity"]
+>[];
+const CATEGORIES = ["bug", "security", "perf", "style", "test"] as const satisfies readonly NonNullable<
+  EvalExpectation["category"]
+>[];
+
+const isLine = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 1;
+const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
+  typeof v === "string" && (list as readonly string[]).includes(v);
+
+/** One expectation checked by the contract's rules (`EvalExpectation`); unknown keys are dropped. */
+function toExpectation(item: unknown): EvalExpectation | null {
+  if (typeof item !== "object" || item === null || Array.isArray(item)) return null;
+  const e = item as Record<string, unknown>;
+  if (!oneOf(KINDS, e.kind) || typeof e.file !== "string" || e.file.length === 0) return null;
+  if (e.start_line !== undefined && !isLine(e.start_line)) return null;
+  if (e.end_line !== undefined && !isLine(e.end_line)) return null;
+  if (isLine(e.start_line) && isLine(e.end_line) && e.end_line < e.start_line) return null;
+  if (e.severity !== undefined && !oneOf(SEVERITIES, e.severity)) return null;
+  if (e.category !== undefined && !oneOf(CATEGORIES, e.category)) return null;
+  if (e.title !== undefined && typeof e.title !== "string") return null;
+  return {
+    kind: e.kind,
+    file: e.file,
+    ...(e.start_line !== undefined ? { start_line: e.start_line as number } : {}),
+    ...(e.end_line !== undefined ? { end_line: e.end_line as number } : {}),
+    ...(e.severity !== undefined ? { severity: e.severity as EvalExpectation["severity"] } : {}),
+    ...(e.category !== undefined ? { category: e.category as EvalExpectation["category"] } : {}),
+    ...(e.title !== undefined ? { title: e.title as string } : {}),
+  };
 }
 
 /** The request body for a draft, or null while the draft cannot be saved (Save disabled). */

@@ -26,6 +26,11 @@ _None yet._
   `Module not found: Can't resolve './contracts/knowledge.js'` — webpack can't map the vendored copy's `.js`
   specifiers to `.ts`. Need the enum values at runtime? Keep a client-side constant (see `SKILL_TYPES`).
   · ref: `src/components/skill-type-badge/constants.ts`
+- **2026-12-08** · The same trap hit again: L06 `CaseEditor/helpers.ts` value-imported the Zod schema `EvalExpectation`.
+  It passed 5 review rounds, `scripts/verify.mjs` and `pnpm verify:l06`, because none of them runs `next build`.
+  Only the e2e "browser flows" CI job (`Build + start web`) caught it. Before a client PR, run `pnpm build`, or
+  grep for `import {` without `type` from `"@devdigest/shared"`. · ref:
+  `src/app/agents/[id]/evals/[caseId]/_components/CaseEditor/helpers.ts` (`toExpectation`)
 - **2026-09-30** · Never run `pnpm build` while `pnpm dev` is serving from the same folder — why: both
   write `client/.next`; the build overwrites the dev server's output and every page then returns 500
   (pages-router error shell). Deleting `.next` does not recover it; only restarting `next dev` does.

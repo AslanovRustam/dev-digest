@@ -49,9 +49,25 @@ describe("parseExpectations", () => {
       '[{"kind":"must_find"}]',
       '[{"kind":"nope","file":"a.ts"}]',
       '[{"kind":"must_find","file":"a.ts","start_line":5,"end_line":2}]',
+      '[{"kind":"must_find","file":""}]',
+      '[{"kind":"must_find","file":"a.ts","start_line":0}]',
+      '[{"kind":"must_find","file":"a.ts","start_line":1.5}]',
+      '[{"kind":"must_find","file":"a.ts","severity":"HIGH"}]',
+      '[{"kind":"must_find","file":"a.ts","category":"docs"}]',
+      '[{"kind":"must_find","file":"a.ts","title":7}]',
+      "[null]",
     ]) {
       expect(parseExpectations(bad), bad).toBeNull();
     }
+  });
+
+  it("keeps the contract's optional fields and drops unknown keys", () => {
+    const text = JSON.stringify([
+      { kind: "must_not_flag", file: "b.ts", start_line: 2, end_line: 4, severity: "WARNING", category: "security", title: "t", extra: 1 },
+    ]);
+    expect(parseExpectations(text)).toEqual([
+      { kind: "must_not_flag", file: "b.ts", start_line: 2, end_line: 4, severity: "WARNING", category: "security", title: "t" },
+    ]);
   });
 });
 
