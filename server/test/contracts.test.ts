@@ -26,6 +26,9 @@ import {
   ContextAttachments,
   ContextAttachmentsSet,
   ContextSaveRequest,
+  EvalCaseBody,
+  EvalExpectation,
+  EvalSetRunDetail,
 } from '@devdigest/shared';
 
 /**
@@ -474,5 +477,45 @@ describe('Project Context contracts (L05)', () => {
     expect(ContextSaveRequest.safeParse({ ...base, mode: 'delete' }).success).toBe(false);
     expect(ContextSaveRequest.safeParse({ ...base, mode: 'create', message: 'x'.repeat(201) }).success).toBe(false);
     expect(ContextSaveRequest.safeParse({ ...base, mode: 'update', base_version: 'abc' }).success).toBe(true);
+  });
+});
+
+describe('Eval pipeline contracts', () => {
+  const expectation = { kind: 'must_find', file: 'src/a.ts', start_line: 3, end_line: 5, severity: 'WARNING' };
+  const body = { name: 'sql injection', input_diff: 'diff --git a/src/a.ts b/src/a.ts', expectations: [expectation] };
+
+  it('EvalCaseBody parses a valid body', () => {
+    expect(EvalCaseBody.safeParse(body).success).toBe(true);
+  });
+
+  it('EvalCaseBody rejects an empty expectation list', () => {
+    expect(EvalCaseBody.safeParse({ ...body, expectations: [] }).success).toBe(false);
+  });
+
+  it('EvalExpectation rejects a missing kind and an inverted line range', () => {
+    const { kind: _kind, ...noKind } = expectation;
+    expect(EvalExpectation.safeParse(noKind).success).toBe(false);
+    expect(EvalExpectation.safeParse({ ...expectation, start_line: 9, end_line: 2 }).success).toBe(false);
+    expect(EvalExpectation.safeParse({ kind: 'must_not_flag', file: 'src/a.ts' }).success).toBe(true);
+  });
+
+  it('EvalSetRunDetail parses a running run with no metrics yet', () => {
+    expect(
+      EvalSetRunDetail.safeParse({
+        id: 'r1',
+        agent_id: 'a1',
+        agent_name: 'Reviewer',
+        agent_version: 2,
+        provider: 'openai',
+        model: 'gpt-4o',
+        skill_versions: [{ skill_id: 's1', name: 'security', version: 1 }],
+        status: 'running',
+        started_at: '2026-12-05T00:00:00Z',
+        cases_done: 0,
+        cases_total: 8,
+        system_prompt: 'You review code.',
+        results: [],
+      }).success,
+    ).toBe(true);
   });
 });

@@ -4,11 +4,17 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import runsMessages from "../../../../../../../../../../messages/en/runs.json";
 import prReviewMessages from "../../../../../../../../../../messages/en/prReview.json";
+import evalMessages from "../../../../../../../../../../messages/en/eval.json";
 import { finding } from "@/test/findings-fixture";
 
 const mutate = vi.fn();
 vi.mock("@/lib/hooks/reviews", () => ({
   useFindingAction: () => ({ mutate, isPending: false }),
+}));
+// FindingCard's eval-case action reads the review's case links.
+vi.mock("@/lib/hooks/evals", () => ({
+  useReviewEvalCases: () => ({ data: [] }),
+  useCreateCaseFromFinding: () => ({ mutate: vi.fn(), error: null, isPending: false }),
 }));
 
 import { FindingsSection } from "./FindingsSection";
@@ -30,7 +36,7 @@ const FINDINGS = [
 
 function renderSection(props: Partial<React.ComponentProps<typeof FindingsSection>> = {}) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ runs: runsMessages, prReview: prReviewMessages }}>
+    <NextIntlClientProvider locale="en" messages={{ runs: runsMessages, prReview: prReviewMessages, eval: evalMessages }}>
       <FindingsSection findings={FINDINGS} prId="pr-1" {...props} />
     </NextIntlClientProvider>,
   );

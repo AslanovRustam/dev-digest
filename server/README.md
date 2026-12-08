@@ -105,6 +105,25 @@ runs for the same PR returns `409 brief_in_progress`; the 115 s generation deadl
 `502 brief_generation_failed`. Response contract: `PrBriefResponse` in
 `src/vendor/shared/contracts/brief.ts`. Design: [docs/features/10-pr-brief.md](../docs/features/10-pr-brief.md).
 
+### Eval pipeline (L06)
+
+`modules/evals/` — per-agent eval cases, single-case runs and whole-set runs. Contracts: `EvalCaseBody`,
+`EvalCaseView`, `EvalSetRunDetail` and the rest in `src/vendor/shared/contracts/evals.ts`. Design and
+behaviour: [docs/features/11-eval-pipeline.md](../docs/features/11-eval-pipeline.md).
+
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `GET` / `POST /agents/:id/eval-cases` | list (no diff, no PR body) / create | 422 on a diff over 200 KB or a duplicate name |
+| `GET` / `PUT` / `DELETE /eval-cases/:id` | one case / replace / delete | `PUT` bumps `revision` and clears `last_result` only when diff, PR meta or expectations change |
+| `POST /eval-cases/:id/run` | run one case, synchronous | 10/minute per route; 409 `eval_run_in_progress` while the agent's set run runs |
+| `POST /findings/:id/eval-case` | case from an accepted or dismissed finding | 409 `eval_case_exists` with `case_id`; 422 when undecided or the diff moved |
+| `GET /reviews/:id/eval-cases` | which findings of a review already are cases | |
+| `POST /agents/:id/eval-runs` | start a set run, 202 | shares one 10/minute counter with run-all; 409 / 422 `provider_not_configured` |
+| `GET /agents/:id/eval-runs` | the agent's last 20 set runs | |
+| `GET /eval-runs/:id` | one set run with prompt snapshot and outcomes | |
+| `POST /eval-runs/run-all` | start every enabled agent, 202 | returns `started` and `skipped` with a reason |
+| `GET /eval/dashboard` | agents with cases, their runs, newest runs | three queries |
+
 ### Project context (`/repos/:id/context`, `/(agents|skills)/:id/context`)
 
 `modules/project-context/` (spec: `specs/2026-11-01-project-context.md`) lists the

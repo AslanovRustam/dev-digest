@@ -26,3 +26,6 @@ export type PrCommitRow = typeof t.prCommits.$inferSelect;
 export type PrIntentRow = typeof t.prIntent.$inferSelect;
 export type ConventionRow = typeof t.conventions.$inferSelect;
 export type ConventionScanRow = typeof t.conventionScans.$inferSelect;
+export type EvalCaseRow = typeof t.evalCases.$inferSelect;
+export type EvalRunRow = typeof t.evalRuns.$inferSelect;
+export type EvalSetRunRow = typeof t.evalSetRuns.$inferSelect;

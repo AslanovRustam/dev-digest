@@ -17,6 +17,7 @@ import { Container, type ContainerOverrides } from './platform/container.js';
 import { AppError } from './platform/errors.js';
 import { modules } from './modules/index.js';
 import { ReviewService } from './modules/reviews/service.js';
+import { EvalsService } from './modules/evals/service.js';
 
 // Attach the DI container to every request/instance.
 declare module 'fastify' {
@@ -82,6 +83,15 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
     if (reaped > 0) app.log.info({ reaped }, 'reaped stale running agent_runs on boot');
   } catch (err) {
     app.log.warn({ err: (err as Error).message }, 'stale-run reaping failed (non-fatal)');
+  }
+
+  // Same for eval set runs left 'running' by a dead process → 'failed' (L06, AC-50).
+  // Its own try so a failure here never hides the review reaper's result (or the reverse).
+  try {
+    const reaped = await new EvalsService(container).reapStaleSetRuns();
+    if (reaped > 0) app.log.info({ reaped }, 'reaped stale running eval_set_runs on boot');
+  } catch (err) {
+    app.log.warn({ err: (err as Error).message }, 'stale eval-run reaping failed (non-fatal)');
   }
 
   // Security headers (X-Content-Type-Options, X-Frame-Options, …). The API

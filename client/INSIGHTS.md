@@ -26,6 +26,11 @@ _None yet._
   `Module not found: Can't resolve './contracts/knowledge.js'` — webpack can't map the vendored copy's `.js`
   specifiers to `.ts`. Need the enum values at runtime? Keep a client-side constant (see `SKILL_TYPES`).
   · ref: `src/components/skill-type-badge/constants.ts`
+- **2026-12-08** · The same trap hit again: L06 `CaseEditor/helpers.ts` value-imported the Zod schema `EvalExpectation`.
+  It passed 5 review rounds, `scripts/verify.mjs` and `pnpm verify:l06`, because none of them runs `next build`.
+  Only the e2e "browser flows" CI job (`Build + start web`) caught it. Before a client PR, run `pnpm build`, or
+  grep for `import {` without `type` from `"@devdigest/shared"`. · ref:
+  `src/app/agents/[id]/evals/[caseId]/_components/CaseEditor/helpers.ts` (`toExpectation`)
 - **2026-09-30** · Never run `pnpm build` while `pnpm dev` is serving from the same folder — why: both
   write `client/.next`; the build overwrites the dev server's output and every page then returns 500
   (pages-router error shell). Deleting `.next` does not recover it; only restarting `next dev` does.
@@ -94,6 +99,11 @@ _None yet._
   render that changes none of the effect's deps. Scrolling once before the layout settled landed ~16,000 px off ·
   ref: `src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/DiffTab.tsx:38,79-83`,
   `src/components/diff-viewer/FileCard/FileCard.tsx:72`
+- **2026-12-08** · After `router.replace` to a new id, a component keyed by that id (`key={saved.id}`) remounts and
+  loses its mutation state, such as `run.error`. To carry a notice across the move, put it in the URL as a catalog
+  key (`?runError=<key>`) and whitelist it on read, because the param is user-editable. Then hold it in state and
+  `router.replace` the bare path, or a reload or Back shows a stale notice again · ref:
+  `src/app/agents/[id]/evals/[caseId]/_components/CaseEditor/`
 
 ## Tool & Library Notes
 
@@ -141,6 +151,21 @@ _None yet._
   client has no global test setup that stubs them — assign a `vi.fn()` to `Element.prototype.scrollIntoView` and
   `vi.stubGlobal("matchMedia", …)` in the test file; `scroll.mock.contexts.at(-1)` is the element that was
   scrolled · ref: `src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/DiffTab.test.tsx:114-124`
+- **2026-12-05** · Keep a JSON or code sample (a placeholder, a skeleton) out of `messages/en/*.json`: next-intl parses
+  `{`/`}` as ICU arguments, logs `INVALID_MESSAGE`, and the test still passes. Put it in the component's `constants.ts` ·
+  ref: `src/app/agents/[id]/evals/[caseId]/_components/CaseEditor/_components/ExpectedOutput/constants.ts`
+- **2026-12-05** · Kit `Textarea` and `FormField` (like `SelectInput` and `Toggle` above) do not give the field an
+  accessible name. For `getByRole(..., { name })` or an axe check, use a native `<textarea aria-label>` or
+  `TextInput aria-label` · ref: `src/app/agents/[id]/evals/[caseId]/_components/CaseEditor/`
+- **2026-12-05** · The kit `LineChart` draws a missing value as 0 and expects series of equal length, so drop whole
+  points with a null metric before you pass them in. `Sparkline` divides by `n-1` and needs 2+ points. The kit `Modal`
+  renders two buttons named "Close", so use `getAllByRole("button", { name: "Close" })`. In jsdom, test a chart by
+  `vi.mock("@devdigest/ui", …)`-ing `LineChart` and asserting on its `series` prop · ref:
+  `src/app/eval/agents/[agentId]/_components/AgentEvalPage/`
+- **2026-12-08** · TanStack Query 5 re-runs a `refetchInterval` callback only when its OWN query updates. A callback
+  that reads another query (`qc.getQueryData(...)`) to decide whether to poll never starts polling by itself, and can
+  stop at the wrong moment. Pass the flag in as a hook argument, taken from the other query's hook · ref:
+  `src/lib/hooks/evals.ts` (`useAgentEvalCases`)
 
 ## Recurring Errors & Fixes
 
@@ -151,6 +176,13 @@ _None yet._
   a fresh checkout has no `.next` at all, so the glob matches nothing and CI never sees this.
   **Fix:** re-run, or `rm -rf client/.next`. Do not chase it as a type error in `src/`.
   · ref: `client/tsconfig.json` (`include`)
+- **2026-12-05** · **Symptom:** after adding a React Query hook to `FindingCard`, unrelated parent tests
+  (`FindingsPanel.test.tsx`, `FindingsSection.test.tsx`) fail with "No QueryClient set", and new strings render as raw keys
+  with only a `MISSING_MESSAGE` log. **Cause:** those tests render the card without a `QueryClientProvider` and with a
+  messages object that lacks the new namespace; `next-intl` does not fail the test on a missing namespace. **Fix:** in each
+  parent test, `vi.mock` the new hook module (or wrap it in a QueryClient) and add the namespace to the test messages.
+  Before you add a hook, grep every `*.test.tsx` that renders the component · ref: `src/lib/hooks/evals.ts`,
+  `FindingCard/_components/EvalCaseAction`
 
 
 ## Session Notes

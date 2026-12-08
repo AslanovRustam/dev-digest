@@ -3,6 +3,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { Agent } from "@devdigest/shared";
 import messages from "../../../../../../messages/en/agents.json";
+import evalMessages from "../../../../../../messages/en/eval.json";
 import { ToastProvider } from "../../../../../lib/toast";
 
 // Mock the data hooks so the editor renders without a network/query client.
@@ -20,6 +21,14 @@ vi.mock("@/lib/hooks/skills", () => ({
   }),
   useAgentSkills: () => ({ data: [], isLoading: false, isError: false }),
   useSetAgentSkills: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock("@/lib/hooks/evals", () => ({
+  useAgentEvalCases: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
+  useAgentEvalHistory: () => ({ data: { runs: [] }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useStartEvalRun: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null }),
+  useRunEvalCase: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null }),
+  useDeleteEvalCase: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
 }));
 
 import { AgentEditor } from "./AgentEditor";
@@ -43,7 +52,7 @@ const AGENT: Agent = {
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ agents: messages }}>
+    <NextIntlClientProvider locale="en" messages={{ agents: messages, eval: evalMessages }}>
       <ToastProvider>{ui}</ToastProvider>
     </NextIntlClientProvider>,
   );
@@ -61,6 +70,13 @@ describe("A2 Agent Editor (smoke)", () => {
     renderWithIntl(<AgentEditor agent={AGENT} tab="skills" onTab={() => {}} />);
     expect(screen.getByText("0 of 1 enabled")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "flaky-tests" })).toBeInTheDocument();
+    expect(screen.queryByText("Save agent")).not.toBeInTheDocument();
+  });
+
+  it("renders the Evals tab for ?tab=evals", () => {
+    renderWithIntl(<AgentEditor agent={AGENT} tab="evals" onTab={() => {}} />);
+    expect(screen.getByRole("button", { name: "Evals" })).toBeInTheDocument();
+    expect(screen.getByText("No eval cases yet")).toBeInTheDocument();
     expect(screen.queryByText("Save agent")).not.toBeInTheDocument();
   });
 });

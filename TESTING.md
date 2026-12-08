@@ -33,6 +33,7 @@ If a test wouldn't catch a class of regression we care about, we don't write it.
 | mcp | `mcp/` | unit (mocked HTTP) | vitest | `mcp.yml` | no |
 | e2e web | `e2e/` | browser e2e (deterministic) | agent-browser + `run.ts` | `e2e-web.yml` | yes (stack) |
 | pr-self-review | `.claude/skills/pr-self-review/` | unit (agent tooling) | `node --test` | `skills.yml` | no |
+| harness evals | `evals/` | LLM evals of skills / agents / CLAUDE.md routing (model-backed, non-blocking) + engine unit tests | vitest + `node --test` | `evals.yml` | yes (LiteLLM proxy) |
 
 ## What each suite covers
 
@@ -83,6 +84,10 @@ cd server && pnpm test                                          # both
 # (what the agent pipeline runs after the last implementer phase; JSON bound to the tree)
 node scripts/verify.mjs --out .devdigest/plans/<NN-slug>.verify.json
 node scripts/verify.mjs --check .devdigest/plans/<NN-slug>.verify.json   # fresh | stale
+
+# the eval pipeline (L06): its server + client tests and both typechecks, in one go
+# (the integration files need Docker); run from the repo root
+pnpm verify:l06
 
 # the pre-PR gate's own scripts (no install, no package manager)
 node --test .claude/skills/pr-self-review/scripts/gate.test.mjs

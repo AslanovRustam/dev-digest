@@ -1,0 +1,41 @@
+import type { CSSProperties } from "react";
+
+/** Co-located styles for AgentEvalPage. */
+export const s = {
+  page: { padding: "24px 32px 44px", maxWidth: 1180, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 } satisfies CSSProperties,
+  back: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13.5, color: "var(--text-secondary)", alignSelf: "flex-start" } satisfies CSSProperties,
+  header: { display: "flex", alignItems: "flex-start", gap: 14 } satisfies CSSProperties,
+  headerText: { flex: 1 } satisfies CSSProperties,
+  titleRow: { display: "flex", alignItems: "center", gap: 10 } satisfies CSSProperties,
+  h1: { fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", margin: 0 } satisfies CSSProperties,
+  subtitle: { fontSize: 14, color: "var(--text-secondary)", marginTop: 4 } satisfies CSSProperties,
+  actions: { display: "flex", alignItems: "center", gap: 12 } satisfies CSSProperties,
+  notice: { margin: 0, fontSize: 13, color: "var(--crit)" } satisfies CSSProperties,
+  loadBanner: {
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    padding: "10px 14px",
+    borderRadius: 8,
+    border: "1px solid var(--crit)",
+    background: "var(--crit-bg)",
+    color: "var(--crit)",
+    fontSize: 13.5,
+  } satisfies CSSProperties,
+  runsHeader: { display: "flex", alignItems: "center", gap: 12 } satisfies CSSProperties,
+  selected: { fontSize: 13, color: "var(--text-secondary)" } satisfies CSSProperties,
+  runsHeaderSpacer: { flex: 1 } satisfies CSSProperties,
+  empty: { margin: 0, fontSize: 14, color: "var(--text-muted)" } satisfies CSSProperties,
+  skeletons: { display: "flex", flexDirection: "column", gap: 14 } satisfies CSSProperties,
+  notFound: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 10,
+    padding: "80px 24px",
+    textAlign: "center",
+  } satisfies CSSProperties,
+  notFoundTitle: { margin: 0, fontSize: 18, fontWeight: 700 } satisfies CSSProperties,
+  notFoundBody: { margin: 0, fontSize: 14, color: "var(--text-secondary)" } satisfies CSSProperties,
+  backLink: { fontSize: 14, color: "var(--accent)" } satisfies CSSProperties,
+} as const;

@@ -3,6 +3,14 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/prReview.json";
+import evalMessages from "../../../../../../../../messages/en/eval.json";
+
+// The eval-case action reads the review's case links; no query client in this test.
+vi.mock("@/lib/hooks/evals", () => ({
+  useReviewEvalCases: () => ({ data: [] }),
+  useCreateCaseFromFinding: () => ({ mutate: vi.fn(), error: null, isPending: false }),
+}));
+
 import { FindingCard } from "./FindingCard";
 
 afterEach(cleanup);
@@ -28,7 +36,7 @@ const FINDING: FindingRecord = {
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+    <NextIntlClientProvider locale="en" messages={{ prReview: messages, eval: evalMessages }}>
       {ui}
     </NextIntlClientProvider>,
   );
@@ -56,5 +64,13 @@ describe("FindingCard (smoke, both themes)", () => {
     expect(onAction).toHaveBeenCalledWith("accept");
     fireEvent.click(screen.getByText("Dismiss"));
     expect(onAction).toHaveBeenCalledWith("dismiss");
+  });
+
+  it("offers the eval-case action only when actions are wired", () => {
+    const { unmount } = renderWithIntl(<FindingCard f={FINDING} defaultExpanded onAction={() => {}} />);
+    expect(screen.getByText("Turn into eval case")).toBeInTheDocument();
+    unmount();
+    renderWithIntl(<FindingCard f={FINDING} defaultExpanded />);
+    expect(screen.queryByText("Turn into eval case")).not.toBeInTheDocument();
   });
 });
