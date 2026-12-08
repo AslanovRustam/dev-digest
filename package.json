@@ -1,0 +1,7 @@
+{
+  "name": "devdigest-root",
+  "private": true,
+  "scripts": {
+    "verify:l06": "pnpm --dir server exec vitest run test/evals-scoring.test.ts test/evals-helpers.test.ts test/evals-cases.it.test.ts test/evals-runs.it.test.ts && pnpm --dir server typecheck && pnpm --dir client exec vitest run src/lib/eval- \"src/app/agents/[id]\" src/app/eval && pnpm --dir client typecheck"
+  }
+}

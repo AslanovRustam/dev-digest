@@ -85,6 +85,10 @@ cd server && pnpm test                                          # both
 node scripts/verify.mjs --out .devdigest/plans/<NN-slug>.verify.json
 node scripts/verify.mjs --check .devdigest/plans/<NN-slug>.verify.json   # fresh | stale
 
+# the eval pipeline (L06): its server + client tests and both typechecks, in one go
+# (the integration files need Docker); run from the repo root
+pnpm verify:l06
+
 # the pre-PR gate's own scripts (no install, no package manager)
 node --test .claude/skills/pr-self-review/scripts/gate.test.mjs
 

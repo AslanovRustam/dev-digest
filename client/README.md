@@ -48,6 +48,19 @@ focus from `usePrBrief` (`src/lib/hooks/brief.ts`, `GET|POST /pulls/:id/brief`; 
 `messages/en/brief.json`). Its links open `?tab=diff&file=<path>&line=<n>`; `DiffTab` scrolls to
 the line and flashes it. See [docs/features/10-pr-brief.md](../docs/features/10-pr-brief.md).
 
+The eval pipeline (L06) adds one editor tab and three routes, all through `src/lib/hooks/evals.ts` (strings in
+`messages/en/eval.json`, text only — no server message is rendered):
+
+| Route | Page | API |
+|-------|------|-----|
+| `/agents/:id?tab=evals` | agent editor, Evals tab | `GET /agents/:id/eval-cases` · `GET|POST /agents/:id/eval-runs` · `POST /eval-cases/:id/run` |
+| `/agents/:id/evals/:caseId` | case editor (`new` creates) | `GET|PUT /eval-cases/:id` · `POST /agents/:id/eval-cases` · `POST /eval-cases/:id/run` |
+| `/eval` | Eval Dashboard | `GET /eval/dashboard` · `POST /eval-runs/run-all` |
+| `/eval/agents/:agentId` | one agent's runs, trend, Compare | `GET /agents/:id/eval-runs` · `GET /eval-runs/:id` |
+
+An expanded finding in the PR detail shows "Turn into eval case" (`POST /findings/:id/eval-case`,
+`GET /reviews/:id/eval-cases`). See [docs/features/11-eval-pipeline.md](../docs/features/11-eval-pipeline.md).
+
 Cross-cutting chrome lives in `src/components/app-shell` (nav, breadcrumbs,
 `g`-then-key shortcuts). Pages are thin; feature logic sits in colocated
 `_components/<Name>/` folders, each with its own `*.test.tsx`.

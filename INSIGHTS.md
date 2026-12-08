@@ -185,6 +185,11 @@ _None yet._
   `diff -rq client/src/vendor/shared server/src/vendor/shared` (the dependency-checker `[copy-diverged]` flag only lists
   file names, open the diff to see which are contracts vs comments — `trace.ts` is comments only). · ref:
   `client/src/vendor/shared/contracts/productionize.ts:36`
+- **2026-12-05** · Supersedes 2026-11-21: the client copy does NOT lack those files — `adapters.ts` and
+  `contracts/{eval-ci,knowledge,productionize,trace}.ts` all exist in `client/src/vendor/shared`, but all five DIFFER
+  from server. For a contract edit there, diff the pair first and merge the change into the client file by hand rather
+  than copying the server file over it · ref: `diff -rq client/src/vendor/shared
+  server/src/vendor/shared`
 
 ## Tool & Library Notes
 

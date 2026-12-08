@@ -160,6 +160,37 @@ _None yet._
   the "other modules' `types.ts` are importable" exception of `no-cross-module-imports` helps services only. For a
   shape pure code needs, use the `@devdigest/shared` contract or keep a local type — why: two de-duplications of
   brief/project-context types (ledger R-84/R-85) failed `pnpm arch` · ref: `.dependency-cruiser.cjs:173-182`
+- **2026-12-05** · A review never persists its PR diff — `ReviewRunExecutor` loads it live from the clone on every run.
+  Any feature that needs "the diff a finding was born from" (eval cases, replays) must COPY the hunks at capture time;
+  after a force-push or a moved PR head it cannot be rebuilt — why: findings store only file + lines · ref:
+  `src/modules/reviews/run-executor.ts:97`
+- **2026-12-05** · An agent version snapshots linked skill IDS, not skill versions; `skill_versions` bump separately. A skill
+  body edit leaves the agent version unchanged, so anything keyed only on `agents.version` (eval run history, "v6 → v7"
+  compare) silently misses skill changes — record skill versions alongside · ref: `src/modules/agents/repository.ts:187`,
+  `src/db/schema/skills.ts:34`
+- **2026-12-05** · A pure helper shared by two modules' `helpers.ts` goes in `src/modules/_shared/<name>.ts` and MUST be
+  added to `DOMAIN_FILES` in `.dependency-cruiser.cjs`: `domain-files-are-pure` forbids a domain file from importing
+  `_shared/*` that is not a domain file itself · ref: `src/modules/_shared/skill-block.ts`, `.dependency-cruiser.cjs:37`
+- **2026-12-05** · Don't trust `parseUnifiedDiff` file paths for unusual diffs. It takes ANY line starting with `+++ ` as a
+  file header, including an added line inside a hunk whose content begins with `++ `, so that file's path is overwritten.
+  It also leaves git-quoted paths (non-ASCII names) as `"b/…"` with the quotes. Code that splits a raw diff by file must
+  key sections on `diff --git` plus the `+++` line before the first `@@`, as the evals helpers do. The parser itself is
+  NOT fixed yet (pre-existing) · ref: `src/adapters/git/diff-parser.ts:41`, `src/modules/evals/helpers.ts`
+  (`normalizeDiffPath`)
+- **2026-12-08** · A long run that writes a derived value back to a row the user can edit, such as an eval
+  case's `last_result`, must key the write on the revision it read (`WHERE revision = ?`). The edit must clear
+  that value. Otherwise a run that started before an edit stamps the new text with an old result.
+  why: R-43 · ref: `src/modules/evals/repository.ts` (`updateCase`, `setLastResult`)
+- **2026-12-08** · In a hand-written diff (no `diff --git` lines), do not trust the line counts in `@@ -a,b +c,d @@`:
+  people and the editor's own placeholder (`@@ -10,6 +10,7 @@` above one added line) get them wrong. A split
+  driven only by the counts swallowed the next file. Rule used: a `--- `/`+++ ` pair followed by `@@` always starts
+  a file; the counts only decide the ambiguous in-hunk `-- x` / `++ y` case. why: R-52
+  · ref: `src/modules/evals/helpers.ts` (`sections`)
+- **2026-12-08** · `POST /findings/:id/eval-case` answers 422 with `code: validation_error` for EVERY reason a
+  finding cannot become a case: not decided, no diff, no lines. The client cannot tell them apart, so it shows
+  one generic catalog line (accepted deviation R-49). A specific message per reason needs a distinct error code
+  per reason here first · ref: `src/modules/evals/helpers.ts` (`findingExpectation`), `service.ts:145`,
+  `client/.../FindingCard/_components/EvalCaseAction/`
 
 ## Tool & Library Notes
 
@@ -220,6 +251,12 @@ _None yet._
 - **2026-11-08** · Keep whole-generation deadline tests at ≥ 1.5 s: under 1 s, `collect` (real Postgres in
   testcontainers) can outlast the deadline, so the stall lands outside the model call or the write the test
   targets and the assertion flakes · ref: `test/brief.it.test.ts:291`
+- **2026-12-05** · For ONE limit shared by two routes, do not rely on `config.rateLimit.groupId` (`@fastify/rate-limit`
+  11.0.0): each route with an object `config.rateLimit` gets its own `LocalStore` via `store.child()`, and `groupId` is
+  only appended to the key, so two routes still have two separate counters. Instead, build one
+  `app.createRateLimit({...})` in the module's register function and call it from a `preHandler` on both routes. Guard it
+  with `?.`, because the plugin is not registered under test (see the 2026-11-08 entry) · ref:
+  `node_modules/@fastify/rate-limit/index.js:142-149`, `store/LocalStore.js:46-48`
 
 ## Recurring Errors & Fixes
 
@@ -273,6 +310,10 @@ _None yet._
   even with correct code. **Cause:** dependency-cruiser joins cwd with the absolute root, so a root on another drive
   (`C:\…\Temp` vs repo on `D:`) becomes `D:\…\server\C:\…` → ENOENT, swallowed by the adapter's catch. **Fix:**
   create depgraph fixtures under `process.cwd()` and remove them in `afterAll`. · ref: `test/depgraph-adapter.test.ts`
+- **2026-12-08** · **Symptom:** unrelated integration tests fail with `Cannot create property 'length' on number '0'`
+  once a test double that extends `MockLLMProvider` is added. **Cause:** the subclass declared a numeric field
+  `calls`, which shadows the base class's `calls` array. **Fix:** give counters on `MockLLMProvider` subclasses a
+  name of their own (for example `reached`). · ref: `test/evals-runs.it.test.ts` (`TestLLM`), `src/adapters/mocks.ts`
 
 ## Session Notes
 
