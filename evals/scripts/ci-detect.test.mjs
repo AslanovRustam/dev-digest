@@ -101,6 +101,16 @@ test("agent paths end in / so a sibling '-lite' suite is not matched by the vite
   assert.equal(m.include.find((e) => e.tier === "agents").paths, "agents/architecture-reviewer/");
 });
 
+test("an A/B experiment agent is logged as skipped and never reaches the matrix, also on a manual run", () => {
+  const p = { ...probe, agentsWithEvals: [...probe.agentsWithEvals, "architecture-reviewer-lite"] };
+  const r = detect([".claude/agents/architecture-reviewer-lite.md", "evals/agents/architecture-reviewer-lite/x.eval.ts"], p);
+  assert.deepEqual(r.agents, []);
+  assert.deepEqual(r.skipped.map((s) => `${s.tier}:${s.name}`), ["agents:architecture-reviewer-lite"]);
+  // Its definition is still an agent definition: the workflow tier re-runs.
+  assert.deepEqual(r.workflow, ["claude-md-routing", "dependency-checker"]);
+  assert.deepEqual(detect([], p, { all: true }).agents, ["architecture-reviewer"]);
+});
+
 test("fsProbe sees the evals that exist in this repo", () => {
   const p = fsProbe();
   assert.ok(p.skillsWithEvals.includes("dependency-checker"));

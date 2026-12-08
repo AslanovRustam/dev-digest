@@ -230,6 +230,10 @@ cost — subagent dispatch on it is not yet verified. If dispatch cases fail on 
 Notes:
 - Directory filters end in `/` (`agents/architecture-reviewer/`): vitest filters are substrings, and
   a bare `agents/architecture-reviewer` also runs `agents/architecture-reviewer-lite/`.
+- A/B experiments (`EXPERIMENTS` in `scripts/ci-detect.mjs`, today `architecture-reviewer-lite`)
+  never run in CI, not even on a manual all-suites run: they reuse the strict variant's cases to
+  measure a difference, so a "failure" is the result. The job log prints `SKIP agents <name>`; run
+  them by hand with `eval:repeat` + `eval:delta`.
 - Tiers run one at a time (`max-parallel: 1`) and files sequentially (`--no-file-parallelism`):
   parallel runs get throttled by OpenRouter and degrade to 1-turn sessions (caveat 1 above).
 - To make a tier blocking later, split it out of the matrix and drop `continue-on-error` for it —

@@ -49,6 +49,11 @@ export function fsProbe(evalsDir = EVALS_DIR) {
   };
 }
 
+// A/B experiments, never a CI gate: `architecture-reviewer-lite` deliberately reuses the strict
+// variant's cases (rule-id citations included) to MEASURE what dropping that rule costs, so its
+// "failures" are the result. Run it by hand: pnpm eval:repeat both variants, then pnpm eval:delta.
+export const EXPERIMENTS = new Set(["architecture-reviewer-lite"]);
+
 // Any of these changes what the live harness does, so the whole workflow tier re-runs.
 const HARNESS_WIDE = [
   /(^|\/)AGENTS\.md$/,
@@ -71,10 +76,16 @@ export function detect(changed, probe, opts = {}) {
   const skipped = [];
   const reasons = [];
 
+  const experiment = (name) => {
+    if (!EXPERIMENTS.has(name)) return false;
+    skipped.push({ tier: "agents", name, why: "A/B experiment, not a gate — run by hand with eval:repeat + eval:delta" });
+    return true;
+  };
+
   if (opts.all) {
     return {
       skills: [...probe.skillsWithEvals].sort(),
-      agents: [...probe.agentsWithEvals].sort(),
+      agents: [...probe.agentsWithEvals].filter((n) => !experiment(n)).sort(),
       workflow: [...probe.workflowSuites].sort(),
       skipped,
       reasons: ["manual run: every suite that has evals"],
@@ -107,6 +118,7 @@ export function detect(changed, probe, opts = {}) {
 
   const agents = [];
   for (const name of agentNames) {
+    if (experiment(name)) continue;
     if (has(probe.agentsWithEvals, name)) agents.push(name);
     else skipped.push({ tier: "agents", name, why: "no evals/agents/" + name + "/*.eval.ts" });
   }
