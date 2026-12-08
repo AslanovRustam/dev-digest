@@ -256,6 +256,10 @@ _None yet._
   findings and BEFORE editing the reviewed files. `store` hashes the files in the current `plan.json` and marks them
   reviewed with whatever the findings file contains — run it after a fix commit and the NEW, unreviewed version is
   cached as clean (it happened once; recovery: `cache.mjs clear` and a full re-plan). · ref: `.claude/skills/pr-self-review/scripts/cache.mjs`
+- **2026-12-08** · `/pr-self-review` on an UNCOMMITTED feature goes stale the moment you commit it. The gate's
+  `diff_hash` takes `git rev-parse HEAD` as an input, so a commit makes it stale even when the diff content is
+  identical. Commit and push first, then run `/pr-self-review`, then open the PR. · ref:
+  `.claude/skills/pr-self-review/scripts/gate.mjs` (`diffHash(buildDiff(...), HEAD)`)
 
 - **2026-10-07** · Claude Code auto mode denies an agent's `Write` of a new hook script under `.claude/hooks/`
   as `[Self-Modification]`, and the denial covers every route to the same file. `.claude/agents/*.md` and
